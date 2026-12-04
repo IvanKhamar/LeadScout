@@ -1,0 +1,28 @@
+[project]
+name = "leadscout"
+version = "0.1.0"
+description = "Finds companies that are good AI-automation clients from public job-board signals: n8n + LLM + Airtable"
+readme = "README.md"
+requires-python = ">=3.13"
+# Only tooling lives in Python (Airtable schema, workflow export, golden-set check); the product logic is in n8n.
+dependencies = [
+    "httpx>=0.29.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+package = false  # tooling, not a library: nothing to build or publish
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

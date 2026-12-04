@@ -1,0 +1,63 @@
+# LeadScout: n8n only.  Start:  cp .env.example .env ; docker compose up -d
+# Port 5679 (not 5678), so LeadTriage can run at the same time. Bound to 127.0.0.1: not reachable from other machines.
+name: leadscout
+
+services:
+  n8n:
+    image: n8nio/n8n:2.48.7  # pinned, same as LeadTriage; update on purpose, after reading the release notes
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5679:5678"
+    environment:
+      # The key that encrypts n8n's credential store arrives as a file, not as an env var: workflows can read
+      # env vars ($env), so only non-secret settings are passed that way.
+      N8N_ENCRYPTION_KEY_FILE: /run/secrets/n8n_encryption_key
+      GENERIC_TIMEZONE: Europe/Kyiv
+      TZ: Europe/Kyiv
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false"  # plain http on localhost
+      N8N_RUNNERS_ENABLED: "true"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"  # 7 days
+      # Workflows read the non-secret settings below with $env.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      LLM_MODE: ${LLM_MODE:-mock}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1500}
+      MAX_LLM_CALLS_PER_RUN: ${MAX_LLM_CALLS_PER_RUN:-20}
+      AIRTABLE_BASE_ID: ${AIRTABLE_BASE_ID:-}
+    secrets:
+      - n8n_encryption_key
+    volumes:
+      - n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+
+  # One-off: imports credentials (built from .env) and the workflows from n8n/workflows/, then publishes them.
+  #   docker compose run --rm n8n-init
+  n8n-init:
+    image: n8nio/n8n:2.48.7
+    profiles: [init]  # not started by `docker compose up`
+    entrypoint: ["/bin/sh", "/init/init.sh"]
+    environment:
+      N8N_ENCRYPTION_KEY_FILE: /run/secrets/n8n_encryption_key
+      GOLDEN_WEBHOOK_TOKEN: ${GOLDEN_WEBHOOK_TOKEN:?set GOLDEN_WEBHOOK_TOKEN in .env}
+      AIRTABLE_TOKEN: ${AIRTABLE_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}  # optional: only needed with LLM_MODE=gemini
+    secrets:
+      - n8n_encryption_key
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+      - ./n8n/init:/init:ro
+
+secrets:
+  n8n_encryption_key:
+    environment: N8N_ENCRYPTION_KEY
+
+volumes:
+  n8n_data:

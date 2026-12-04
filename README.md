@@ -1,0 +1,36 @@
+# LeadScout
+
+**Finds companies that need AI automation, from the vacancies they post.**
+
+A company that hires customer-support operators, order-processing managers or data-entry staff has manual, repetitive
+processes worth automating. Every morning LeadScout reads public job boards, groups vacancies by company, scores each
+company (deterministic rules + an LLM) and keeps a short list in Airtable for a sales person, with a suggested angle
+for the first message. Nobody is contacted automatically: a person decides.
+
+> Work in progress: test task for Robomate (AI Automation Developer). See [docs/plan.md](docs/plan.md).
+
+## How it works
+
+_Diagram and node walkthrough come with the workflow (phases 2–4)._
+
+## Run it
+
+```
+cp .env.example .env            # then set secrets: powershell -File tools\set-secret.ps1 GEMINI_API_KEY
+docker compose up -d            # n8n at http://localhost:5679
+docker compose run --rm n8n-init
+```
+
+## Design decisions
+
+_See [docs/plan.md](docs/plan.md) and [docs/decisions.md](docs/decisions.md) (filled during the build)._
+
+## Ethics and limits
+
+Only public, company-level data from sources whose terms allow it; no personal data, no LinkedIn scraping, polite
+fetching. Details in [docs/sources.md](docs/sources.md) (phase 1).
+
+## Who built what
+
+The main n8n workflow was built by hand in the n8n UI by the author, node by node. Claude Code built the frame:
+repository, Docker setup, credential import, tooling, docs and the prompt draft.
