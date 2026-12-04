@@ -17,8 +17,8 @@ _Diagram and node walkthrough come with the workflow (phases 2–4)._
 
 ```
 cp .env.example .env            # then set secrets: powershell -File tools\set-secret.ps1 GEMINI_API_KEY
-docker compose up -d            # n8n at http://localhost:5679
-docker compose run --rm n8n-init
+docker compose run --rm n8n-init   # import credentials and workflows (run while n8n is stopped)
+docker compose up -d               # n8n at http://localhost:5679
 ```
 
 ## Design decisions

@@ -38,8 +38,9 @@ The brief is `docs/brief.md`; phases, decisions and their status are in `docs/pl
 ## Commands
 
 ```
-docker compose up -d                       # n8n at http://localhost:5679
+docker compose stop n8n                    # the init needs n8n stopped (one SQLite file)
 docker compose run --rm n8n-init           # import credentials (from .env) and workflows
+docker compose up -d                       # n8n at http://localhost:5679
 uv run python tools/export_workflows.py    # UI edits -> n8n/workflows/ (cleaned)
 uv sync ; uv run pytest ; uv run ruff check . ; uv run ruff format --check .
 ```
