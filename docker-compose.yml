@@ -38,7 +38,7 @@ services:
       start_period: 30s
 
   # One-off: imports credentials (built from .env) and the workflows from n8n/workflows/, then publishes them.
-  #   docker compose run --rm n8n-init
+  #   docker compose stop n8n ; docker compose run --rm n8n-init ; docker compose up -d   (n8n must be stopped: SQLite lock)
   n8n-init:
     image: n8nio/n8n:2.48.7
     profiles: [init]  # not started by `docker compose up`

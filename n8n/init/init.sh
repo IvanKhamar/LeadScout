@@ -1,6 +1,7 @@
 #!/bin/sh
 # Imports LeadScout's credentials and workflows into n8n and publishes the active workflows.
-# Run:  docker compose run --rm n8n-init   then   docker compose restart n8n   (if n8n was already running).
+# Run with n8n stopped (both use one SQLite file; a running n8n locks it):
+#   docker compose stop n8n ; docker compose run --rm n8n-init ; docker compose up -d
 # Safe to run again: the same ids are updated, so the workflows in git win over edits made in the UI
 # (export UI edits first with tools/export_workflows.py).
 set -eu
@@ -26,4 +27,4 @@ else
   echo "LeadScout init: no workflows in n8n/workflows/ yet, only credentials imported"
 fi
 
-echo "LeadScout: credentials and workflows imported. If n8n is running, restart it: docker compose restart n8n"
+echo "LeadScout: credentials and workflows imported. Start n8n: docker compose up -d"
