@@ -27,8 +27,9 @@ _See [docs/plan.md](docs/plan.md) and [docs/decisions.md](docs/decisions.md) (fi
 
 ## Ethics and limits
 
-Only public, company-level data from sources whose terms allow it; no personal data, no LinkedIn scraping, polite
-fetching. Details in [docs/sources.md](docs/sources.md) (phase 1).
+Only public, company-level data, read from DOU's RSS feeds (no HTML crawling); no personal data, no LinkedIn, polite
+fetching. Commercial use would need DOU's consent or a licensed source. Details: [docs/sources.md](docs/sources.md),
+[docs/decisions.md](docs/decisions.md) (D2).
 
 ## Who built what
 
