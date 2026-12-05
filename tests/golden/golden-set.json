@@ -1,0 +1,142 @@
+{
+  "about": "Golden set for the 'Qualify company' prompt: 15 real companies seen on DOU on 2026-12-05. 'context' is our own short paraphrase of the public 'About the company' text (no vacancy text is copied). 'expected' is a human fitScore (draft by Claude Code, to be checked and corrected by the author). tools/golden_check.py sends each company to the sub-workflow and compares.",
+  "tolerance": 15,
+  "passRate": 0.8,
+  "companies": [
+    {
+      "companyKey": "btry-energy",
+      "company": "BTRY.ENERGY",
+      "roles": "Менеджер ЗЕД / International Procurement Manager\nМенеджер із закупівель (внутрішні потреби компанії)\nЗавідувач складу (Warehouse Supervisor)\nЛогіст-диспетчер",
+      "signalCount": 4,
+      "context": "Ukrainian manufacturer of uninterruptible power solutions for the defence industry. The procurement role runs international purchasing end to end: suppliers, production control, documents and shipments.",
+      "expected": 85,
+      "why": "four repetitive procurement and logistics roles at once at a growing manufacturer"
+    },
+    {
+      "companyKey": "thefourthlaw-ai",
+      "company": "The Fourth Law",
+      "roles": "Фахівець з контролю орендних платежів\nЗаступник Головного бухгалтера (українські компанії групи)\nIndirect Procurement Specialist\nLogistics and Customs Assistant (Order and Delivery Coordination)\nRecruitment Specialist\nSenior/Middle Business System Analyst (фінанси)",
+      "signalCount": 6,
+      "context": "Ukrainian defence technology company founded in 2023: AI, cameras and sensors for drones and robotic platforms, used by 100+ units and integrated with 200+ drone makers. Operates in Ukraine, the EU and the US.",
+      "expected": 85,
+      "why": "fast growth, six back-office roles: payments control, accounting, procurement, customs, recruiting"
+    },
+    {
+      "companyKey": "pivdenny",
+      "company": "Bank Pivdenny",
+      "roles": "Technical Support L2 (система електронного документообігу)",
+      "signalCount": 1,
+      "context": "One of the largest Ukrainian banks with private capital, 32 years on the market, 1700+ employees across Ukraine.",
+      "expected": 75,
+      "why": "large bank (Robomate has a banking case), support for the document management system"
+    },
+    {
+      "companyKey": "logity-tech",
+      "company": "LOGITY TECH",
+      "roles": "Box Truck Dispatcher (LOGITY)",
+      "signalCount": 1,
+      "context": "Ukrainian logistics company with 15+ years of freight trucking in the US, Canada and Mexico, from local to global clients.",
+      "expected": 75,
+      "why": "logistics, dispatching is repetitive order and booking work (Robomate's logistics case)"
+    },
+    {
+      "companyKey": "utec-group",
+      "company": "UTEC Group",
+      "roles": "Морський логіст",
+      "signalCount": 1,
+      "context": "International group in logistics, trade and technology (Ukraine, UK, China, Poland). Its logistics arm organises sea, air, road and rail freight.",
+      "expected": 70,
+      "why": "freight forwarding: bookings and shipping documents; one role"
+    },
+    {
+      "companyKey": "laba",
+      "company": "Laba Group",
+      "roles": "Фахівець з клієнтського документообігу до Laba Group",
+      "signalCount": 1,
+      "context": "EdTech company, 11 years, online courses in Ukraine and several EU countries, 1800+ courses launched.",
+      "expected": 70,
+      "why": "a role that is pure document processing at a mid-size company"
+    },
+    {
+      "companyKey": "makeup",
+      "company": "MAKEUP",
+      "roles": "Commercial Specialist (Procurement)",
+      "signalCount": 1,
+      "context": "One of the largest cosmetics and perfume e-commerce retailers: 17 years, 40 countries, 200 000+ products.",
+      "expected": 65,
+      "why": "large e-commerce, procurement; the role is more commercial than repetitive"
+    },
+    {
+      "companyKey": "ajax-systems",
+      "company": "Ajax Systems",
+      "roles": "Deputy Chief Accountant",
+      "signalCount": 1,
+      "context": "International technology company, the largest European maker of security systems, products sold in 180+ countries.",
+      "expected": 60,
+      "why": "large manufacturer, but a senior accounting role, not a team of clerks"
+    },
+    {
+      "companyKey": "povernis-zhivim",
+      "company": "Повернись живим",
+      "roles": "Закупівельник(-ця)",
+      "signalCount": 1,
+      "context": "Charity foundation that supplies Ukraine's defence forces with equipment and runs training projects; donations and operational load are growing fast.",
+      "expected": 55,
+      "why": "growing procurement load, but a non-profit buyer"
+    },
+    {
+      "companyKey": "applyft",
+      "company": "Applyft",
+      "roles": "Billing Manager",
+      "signalCount": 1,
+      "context": "Product IT company with mobile and web apps for millions of users, an ecosystem of 8 products in family and digital safety.",
+      "expected": 50,
+      "why": "billing (chargebacks, refunds) is repetitive, but an IT product company that can automate itself"
+    },
+    {
+      "companyKey": "boovatech",
+      "company": "Boovatech",
+      "roles": "Junior Customer Support Specialist",
+      "signalCount": 1,
+      "context": "Software company that has developed a B2B ERP system for 18 years; first-line support for its users.",
+      "expected": 40,
+      "why": "L1 support is repetitive, but a software vendor supporting its own product"
+    },
+    {
+      "companyKey": "paybis-com",
+      "company": "Paybis",
+      "roles": "Senior IT Technical Support Specialist (2nd Line / Production Support)",
+      "signalCount": 1,
+      "context": "Global crypto and payments fintech since 2014, 8.6M+ customers in 180+ countries.",
+      "expected": 35,
+      "why": "technical production support, engineering-like; the company builds its own tooling"
+    },
+    {
+      "companyKey": "the-kyiv-independent",
+      "company": "The Kyiv Independent",
+      "roles": "Assistant to the Editor-in-Chief\nNewsroom Assistant",
+      "signalCount": 2,
+      "context": "Ukraine's leading English-language news outlet, founded in 2021, about 90 people.",
+      "expected": 25,
+      "why": "media, assistant roles are editorial, not a repetitive back-office process"
+    },
+    {
+      "companyKey": "headway-inc",
+      "company": "Headway Inc",
+      "roles": "Personal Assistant to CEO\nOffice Manager/People Experience Specialist (Madrid)",
+      "signalCount": 2,
+      "context": "Global EdTech app company, 170M+ downloads.",
+      "expected": 15,
+      "why": "executive assistant and office roles at a tech company"
+    },
+    {
+      "companyKey": "bits-orchestra",
+      "company": "Bits Orchestra",
+      "roles": "Office Manager",
+      "signalCount": 1,
+      "context": "Ukrainian IT company for web development, about 50 people, mostly remote.",
+      "expected": 10,
+      "why": "small software house, office and events role"
+    }
+  ]
+}
