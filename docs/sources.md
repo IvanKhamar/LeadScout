@@ -70,8 +70,8 @@ software houses. Still IT-skewed overall; the README says so.
 ### Noise found (goes into the exclusion lists in Settings)
 
 - **Military units** (brigades, regiments, ZSU): many vacancies, not clients. Words: `бригад`, `ОМБр`, `полк`,
-  `батальйон`, `ЗСУ`, `військов`.
-- **Recruitment agencies** posting for clients: `Recruitment`, `Recruiting`, `рекрут`, `кадров`, `staffing`,
+  `батальйон`, `ЗСУ`, `військов`; titles with `військова служба`, `мобіліз`. MilTech companies are kept (D7).
+- **Recruitment agencies** posting for clients: `Recruitment`, `Recruiting`, `рекрут`, `кадров`, `hunt`, `хант`, `staffing`,
   `outstaff`.
 - **Anonymous employers** (`NDA`, `NDA (Miltech)`): no company to contact.
 - **Engineering support roles** (L3, DevOps, "Support Engineer"): the company already has engineers; low weight.

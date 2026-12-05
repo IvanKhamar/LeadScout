@@ -1,0 +1,353 @@
+{
+  "id": "1JgzPbwNqKxVPUsd",
+  "name": "LeadScout main",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "51bc1abb-2931-419a-ab29-23c5fff1d81c",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -176
+      ],
+      "id": "16c3bcf8-bb0d-4717-9b53-736abfbeee12",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"userAgent\": \"LeadScout/0.1 (portfolio demo; +https://github.com/IvanKhamar/LeadScout)\",\n  \"feedBaseUrl\": \"https://jobs.dou.ua/vacancies/feeds/\",\n  \"categories\": [\"Support\", \"Finance\", \"Procurement\", \"Assistant\", \"Logistics\", \"Office Manager\", \"HR\"],\n  \"requestPauseMs\": 3000,\n  \"freshnessDays\": 7,\n  \"excludeCompanyWords\": [\"бригад\", \"омбр\", \"полк\", \"батальйон\", \"зсу\", \"військ\", \"recruit\", \"рекрут\", \"кадров\", \"staffing\", \"outstaff\", \"hunt\", \"хант\"],\n  \"excludeSlugTokens\": [\"nda\"],\n  \"excludeTitleWords\": [\"engineer\", \"інженер\", \"devops\", \"developer\", \"розробник\", \"l3\", \"бпла\", \"дрон\", \"військова служба\", \"мобіліз\"],\n  \"roleWeights\": [\n    { \"weight\": 30, \"words\": [\"data entry\", \"оператор\", \"обробк\", \"замовлен\", \"order\", \"диспетчер\", \"dispatcher\", \"логіст\", \"logist\", \"митн\", \"customs\", \"зед\", \"billing\", \"бухгалтер\", \"accountant\", \"платеж\", \"payment\", \"back office\", \"бек-офіс\", \"закупів\", \"procurement\", \"тендер\", \"tender\"] },\n    { \"weight\": 20, \"words\": [\"support\", \"підтримк\", \"customer\", \"клієнт\", \"recruit\", \"рекрут\", \"sourcer\", \"assistant\", \"асистент\", \"помічник\", \"office\", \"офіс\", \"admin\", \"адміністрат\"] }\n  ],\n  \"defaultRoleWeight\": 10,\n  \"weights\": { \"signal\": 0.4, \"fit\": 0.6 },\n  \"scoreThreshold\": 70,\n  \"rescoreAfterDays\": 30,\n  \"maxLlmCalls\": {{ Number($env.MAX_LLM_CALLS_PER_RUN) || 20 }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        -176
+      ],
+      "id": "c276b236-8040-46ea-93c2-1bab3a086945",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "categories",
+        "options": {
+          "destinationFieldName": "category"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        -176
+      ],
+      "id": "9f845a0f-f983-47e1-aa92-dc8e65f1b003",
+      "name": "One item per category"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Settings').first().json.feedBaseUrl }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "category",
+              "value": "={{ $json.category }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "={{ $('Settings').first().json.userAgent }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": "={{ $('Settings').first().json.requestPauseMs }}"
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        -176
+      ],
+      "id": "d1f7092d-be20-4981-953e-925c893aa997",
+      "name": "Fetch DOU feed",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        896,
+        -176
+      ],
+      "id": "fd978247-f05d-44da-83a0-f071dbea1cd4",
+      "name": "Parse XML"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rss.channel.item",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        -176
+      ],
+      "id": "d75b4a95-e92f-4adf-9594-bfa6f11c68fd",
+      "name": "One item per vacancy"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Normalise one DOU vacancy into the fields the rest of the workflow uses.\n// Runs once for each item: $json is the current vacancy from the feed.\n\n// The feed escapes some entities twice, so after XML parsing we still see &nbsp; and &amp;.\n// &amp; is decoded last, so \"&amp;lt;\" cannot turn into \"<\".\nfunction decode(text) {\n  return String(text ?? '')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;|&#x27;/g, \"'\")\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&amp;/g, '&');\n}\n\n// Link without \"?utm_source=jobsrss\": the same vacancy always gives the same key (Signals upsert key).\nconst link = String($json.link).split('?')[0];\n\n// The DOU company slug is the company key: /companies/<slug>/vacancies/<id>/\nconst slug = (link.match(/\\/companies\\/([^/]+)\\//) || [])[1];\n\n// Title format: \"<vacancy> в <company>, <salary and cities>\"\nconst fullTitle = decode($json.title);\nconst cut = fullTitle.lastIndexOf(' в ');\nconst title = cut > -1 ? fullTitle.slice(0, cut).trim() : fullTitle;\nconst parts = cut > -1 ? fullTitle.slice(cut + 3).split(', ') : [''];\nconst company = parts[0].trim();\nconst city = parts.slice(1).filter((p) => !/\\$|грн/.test(p)).join(', '); // drop salary parts\n\n// Vacancy text: no HTML, no contact details (a vacancy may name a recruiter), single spaces.\nconst text = decode(String($json.description ?? '').replace(/<[^>]+>/g, ' '))\n  .replace(/[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+/g, '[email]')\n  .replace(/\\+?\\d[\\d\\s()-]{8,}\\d/g, '[phone]')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nreturn {\n  json: {\n    companyKey: slug || company.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/g, '-'), // fallback: normalised name\n    company,\n    title,\n    city,\n    link,\n    publishedAt: new Date($json.pubDate).toISOString(),\n    source: 'dou:' + $('One item per category').item.json.category, // which feed it came from\n    snippet: text.slice(0, 300), // for Airtable\n    text: text.slice(0, 1500), // for the LLM (phase 4)\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -176
+      ],
+      "id": "2c791439-1335-4c82-b60c-5ddb29941120",
+      "name": "Normalise"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4523942f-b680-4b0e-8e24-de3f4f386ee0",
+              "leftValue": "={{ $json.publishedAt }}",
+              "rightValue": "={{ $now.minus({ days: $('Settings').first().json.freshnessDays }) }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        -176
+      ],
+      "id": "d0839bc8-6a9b-4743-9d49-888ea0f71a86",
+      "name": "Fresh only"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Finds the first exclusion rule from Settings that matches this vacancy.\n// excludedBy = null means \"keep it\"; otherwise it says which rule matched (useful for tuning the lists).\nconst s = $('Settings').first().json;\nconst company = $json.company.toLowerCase();\nconst title = $json.title.toLowerCase();\nconst slugTokens = $json.companyKey.split('-'); // \"miltech-company-nda\" -> [\"miltech\", \"company\", \"nda\"]\n\nconst companyWord = s.excludeCompanyWords.find((w) => company.includes(w));\nconst slugToken = s.excludeSlugTokens.find((t) => slugTokens.includes(t));\nconst titleWord = s.excludeTitleWords.find((w) => title.includes(w));\n\nlet excludedBy = null;\nif (companyWord) excludedBy = 'company: ' + companyWord;\nelse if (slugToken) excludedBy = 'slug: ' + slugToken;\nelse if (titleWord) excludedBy = 'title: ' + titleWord;\n\nreturn { json: { ...$json, excludedBy } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -176
+      ],
+      "id": "78358951-a0a8-4feb-9742-391dffd7e246",
+      "name": "Mark exclusions"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a74f204b-13be-41a9-a0a8-ffccc93a7629",
+              "leftValue": "={{ !$json.excludedBy }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        -176
+      ],
+      "id": "b5870902-e94f-4a9d-af5c-59499ee6af36",
+      "name": "Not excluded"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "One item per category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per category": {
+      "main": [
+        [
+          {
+            "node": "Fetch DOU feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch DOU feed": {
+      "main": [
+        [
+          {
+            "node": "Parse XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse XML": {
+      "main": [
+        [
+          {
+            "node": "One item per vacancy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per vacancy": {
+      "main": [
+        [
+          {
+            "node": "Normalise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise": {
+      "main": [
+        [
+          {
+            "node": "Fresh only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fresh only": {
+      "main": [
+        [
+          {
+            "node": "Mark exclusions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark exclusions": {
+      "main": [
+        [
+          {
+            "node": "Not excluded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

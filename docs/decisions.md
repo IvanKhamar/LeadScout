@@ -51,3 +51,17 @@ Re-runs update instead of duplicating.
 energy, finance, HR and logistics, the "hiring several people for a repetitive process" story.
 **Why.** The demo then finds clients for Robomate itself, and the outreach angle can point to a real published case
 instead of invented claims.
+
+## D7. MilTech companies are leads, military units are not (2026-12-05)
+
+**Decision.** Ukrainian defence-tech companies (drone makers, EW, robotics, their associations) stay in the list like
+any other business. Vacancies from military units (brigades, battalions, ZSU structures) are excluded: by company
+words (`бригад`, `батальйон`, `зсу`, `військ`…) and by title words that only appear in recruitment into service
+(`військова служба`, `мобіліз`).
+**Why.** A milTech company is a fast-growing private business that hires buyers, logisticians and accountants and can
+sign a pilot in weeks: a real lead. A military unit on DOU recruits people into service; its money and procurement go
+through the state, so a sales person would waste time on it. The plain title word `військов` was rejected because it
+would also drop milTech jobs such as "закупівля запчастин для військової техніки".
+**First run (2026-12-05).** 175 items → 116 fresh (7 days) → 99 kept, 20 excluded: 11 engineering roles, 6 recruitment
+agencies (incl. "Джоб Хант", caught by `хант`), 2 military units, 1 anonymous (NDA). Changing the policy is one field
+in Settings.
