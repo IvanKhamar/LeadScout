@@ -65,3 +65,27 @@ would also drop milTech jobs such as "закупівля запчастин дл
 **First run (2026-12-05).** 175 items → 116 fresh (7 days) → 99 kept, 20 excluded: 11 engineering roles, 6 recruitment
 agencies (incl. "Джоб Хант", caught by `хант`), 2 military units, 1 anonymous (NDA). Changing the policy is one field
 in Settings.
+
+## D8. The LLM's answer is data, checked and capped (2026-12-05)
+
+**Decision.** The prompt (in the "Qualify company" sub-workflow, `n8n/snippets/4-1-build-prompt.js`) gives Gemini
+Robomate's ICP and published cases, puts the vacancy text inside `<vacancy_text>` delimiters (copies of the delimiter
+inside it are removed) and asks for JSON by schema. A Code node validates every answer: a missing or out-of-range
+field, a non-JSON answer or a failed call gives `NeedsReview` with the reason, an empty FinalScore and an empty
+ScoredAt (so the next run tries again). At most `maxLlmCalls` companies per run, highest signal score first.
+**Why.** Vacancy text is written by strangers; the model's text never triggers an action, and a guessed score would
+be worse than no score. The cap keeps cost and rate limits predictable.
+
+## D9. Golden set: real companies, our own paraphrase (2026-12-05)
+
+**Decision.** 15 companies seen on DOU on 2026-12-05, from clear fits to clear misfits, with a human fitScore
+(`tests/golden/golden-set.json`). The context is a short paraphrase in our own words, not the vacancy text.
+**Why.** A prompt change should be checked against fixed cases before it changes the sales list. Paraphrasing keeps
+DOU's CC BY-NC-SA content out of the public repository (D2). The first scores are Claude Code's draft; the author
+checks and corrects them before they count.
+
+## D10. Status empty means "new"; the workflow never writes Status (2026-12-05)
+
+**Decision.** `Companies.Status` has `to contact`, `contacted`, `not a fit`; empty means new. The upsert maps fields
+explicitly and never includes Status.
+**Why.** Airtable's API cannot set a default value, and a daily run must never overwrite a sales person's decision.

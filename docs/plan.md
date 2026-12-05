@@ -14,8 +14,8 @@ Goal: a solid MVP sent to Robomate **today**. Each phase ends with green CI; cod
 | 2 | Guided build 1 | User builds in the UI: Manual + Schedule triggers → `Settings` → HTTP Request + XML (one feed per item from Settings; RSS Read cannot set a User-Agent) → Normalise (companyKey) → fresh filter → keyword / agency filter. Claude exports, reviews, suggests fixes | builds the nodes | 1.5 h | done |
 | 3 | Airtable + guided build 2 | `docs/airtable-schema.md`, `tools/airtable_setup.py` (3 tables as code); user: base, scoped token, views. Then build: group by companyKey → signal score → dedupe with Status → upsert Companies → upsert Signals | base, token (`set-secret.ps1`), views; builds the nodes | 2 h | — |
 | 4 | LLM + guided build 3 | Prompt (ICP + delimiters + JSON schema), Gemini via HTTP Request, call cap, validation Code node (invalid → NeedsReview), final score; golden set (user scores 10–15 companies) + `tools/golden_check.py` | Gemini key (`set-secret.ps1`); scores the golden set; builds the nodes | 2 h | — |
-| 5 | Errors | Error workflow → `Errors` table (Claude builds, user walks through and changes one thing), Retry On Fail on HTTP / Airtable nodes | changes one thing in it | 30 min | — |
-| 6 | Ship | Export, README (story, Mermaid diagram, decisions, ethics and limits, run steps, who built what, golden-set result, "in production I would add"), screenshots, `docs/loom-script.md` (Ukrainian bullets, 4–5 min), tag `v1.0` | screenshots; records the Loom; sends it | 1 h | — |
+| 5 | Errors | Error workflow → `Errors` table (Claude builds, user walks through and changes one thing), Retry On Fail on HTTP / Airtable nodes | changes one thing in it | 30 min | prepared |
+| 6 | Ship | Export, README (story, Mermaid diagram, decisions, ethics and limits, run steps, who built what, golden-set result, "in production I would add"), screenshots, `docs/loom-script.md` (Ukrainian bullets, 4–5 min), tag `v1.0` | screenshots; records the Loom; sends it | 1 h | prepared |
 
 After the MVP is sent (only if asked): Telegram digest, Source B, scoring by signal frequency over time, a small web
 page with the leads.
@@ -50,3 +50,7 @@ page with the leads.
   (DOU terms and bot protection: `decisions.md` D2, D3); ICP from Robomate's cases (`icp.md`).
 - 2026-12-05, phase 2: user built triggers → Settings → feeds (HTTP Request + XML) → Normalise → Fresh only → Mark
   exclusions → Not excluded. First run 175 → 116 → 99; exclusion lists tuned (agencies, military units vs milTech: D7).
+- 2026-12-05, night: prepared what does not need the user, for phases 3–6: Airtable schema + `airtable_setup.py`,
+  Code-node snippets with JS tests (`n8n/snippets/`), prompt and validation (D8), golden set draft + `golden_check.py`
+  (D9), error workflow, `docs/build-guide.md`, README draft, `docs/loom-script.md`. The user still builds the nodes,
+  scores the golden set and records the Loom.
