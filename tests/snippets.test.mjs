@@ -86,6 +86,15 @@ test('decide what to score: an empty Companies table works', () => {
   assert.equal(out[0].json.needsScoring, true);
 });
 
+test('company rows: only Airtable fields, never Status', () => {
+  const row = run('3-3b-company-rows.js', {
+    json: { companyKey: 'a', company: 'A', status: 'contacted', signals: [], signalScore: 5, finalScore: null },
+  }).json;
+  assert.equal(row.CompanyKey, 'a');
+  assert.equal(row.Status, undefined);
+  assert.equal(row.signals, undefined);
+});
+
 test('signal rows: linked to the company record id', () => {
   const decided = [{ json: { companyKey: 'a', signals: [vacancy('a', 'l1', 'Логіст', 0, { roleWeight: 30 })] } }];
   const upserted = [{ json: { id: 'recFAKE000000001', fields: { CompanyKey: 'a' } } }];

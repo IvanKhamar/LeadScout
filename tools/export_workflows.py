@@ -5,7 +5,8 @@
 Uses the n8n CLI inside the container (`n8n export:workflow`), then keeps only what is needed to import the workflow
 again. Dropped: pinData (pinned test data may hold fetched items), staticData, meta (instance id), shared (owner and
 project names), timestamps and version counters (noise in diffs). Credential references (id + name) stay; their
-values never leave n8n's encrypted store. tests/test_workflows.py checks the result.
+values never leave n8n's encrypted store. Airtable nodes get the base from env and the table by name.
+tests/test_workflows.py checks the result.
 """
 
 import json
@@ -25,8 +26,29 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+AIRTABLE_BASE = "={{ $env.AIRTABLE_BASE_ID }}"
+
+
+def portable_airtable(node: dict) -> dict:
+    """Airtable nodes picked "From list" in the editor hold the author's base and table ids (and URLs with them).
+    In git the base comes from env and the table is addressed by name, so the workflow works with any base and no
+    id looks like a key to gitleaks."""
+    if node.get("type") != "n8n-nodes-base.airtable":
+        return node
+    params = dict(node.get("parameters", {}))
+    if "base" in params:
+        params["base"] = {"__rl": True, "mode": "id", "value": AIRTABLE_BASE}
+    table = params.get("table")
+    if isinstance(table, dict):
+        name = table.get("cachedResultName") or table.get("value")
+        params["table"] = {"__rl": True, "mode": "id", "value": name}
+    return {**node, "parameters": params}
+
+
 def clean(workflow: dict) -> dict:
     cleaned = {key: workflow[key] for key in KEEP if key in workflow and workflow[key] not in (None, "")}
+    if "nodes" in cleaned:
+        cleaned["nodes"] = [portable_airtable(node) for node in cleaned["nodes"]]
     cleaned["tags"] = [{"name": tag["name"]} for tag in workflow.get("tags") or []]
     if not cleaned["tags"]:
         del cleaned["tags"]

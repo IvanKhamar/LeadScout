@@ -54,3 +54,6 @@ page with the leads.
   Code-node snippets with JS tests (`n8n/snippets/`), prompt and validation (D8), golden set draft + `golden_check.py`
   (D9), error workflow, `docs/build-guide.md`, README draft, `docs/loom-script.md`. The user still builds the nodes,
   scores the golden set and records the Loom.
+- 2026-12-06, phase 3: base and tables created by `airtable_setup.py`; user built Score signal → Group by company →
+  Known companies → Decide what to score → Company rows → Save companies → Signal rows → Save signals. First run: 81
+  companies, 96 vacancies. The export now rewrites Airtable nodes to the env base and table names (gitleaks, any base).
