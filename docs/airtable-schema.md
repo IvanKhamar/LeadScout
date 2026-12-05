@@ -13,8 +13,8 @@ creates it (safe to run again, it only adds what is missing).
    - access: **only the `LeadScout` base**.
 3. Save both without pasting them anywhere else:
    ```
-   powershell -File tools\set-secret.ps1 AIRTABLE_TOKEN
-   powershell -File tools\set-secret.ps1 AIRTABLE_BASE_ID
+   powershell -ExecutionPolicy Bypass -File tools\set-secret.ps1 AIRTABLE_TOKEN
+   powershell -ExecutionPolicy Bypass -File tools\set-secret.ps1 AIRTABLE_BASE_ID
    ```
 4. Create the tables: `uv run python tools/airtable_setup.py`. Then remove `schema.bases:write` from the token.
 5. Load the token into n8n: `docker compose stop n8n ; docker compose run --rm n8n-init ; docker compose up -d`.

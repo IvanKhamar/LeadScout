@@ -63,7 +63,7 @@ Needs Docker and [uv](https://docs.astral.sh/uv/).
 
 ```
 cp .env.example .env                                   # then put random values in place of the change-me ones
-powershell -File tools\set-secret.ps1 AIRTABLE_TOKEN   # and AIRTABLE_BASE_ID, GEMINI_API_KEY (input is hidden)
+powershell -ExecutionPolicy Bypass -File tools\set-secret.ps1 AIRTABLE_TOKEN   # and AIRTABLE_BASE_ID, GEMINI_API_KEY (input is hidden)
 uv run python tools/airtable_setup.py                  # Companies, Signals, Errors tables
 docker compose run --rm n8n-init                       # import credentials and workflows (n8n stopped)
 docker compose up -d                                   # n8n at http://localhost:5679

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.export_workflows import clean
+from tools.export_workflows import AIRTABLE_BASE, clean, portable_airtable
 
 WORKFLOW_DIR = Path(__file__).resolve().parent.parent / "n8n" / "workflows"
 FILES = sorted(WORKFLOW_DIR.glob("*.json"))
@@ -65,6 +65,12 @@ class TestExportedWorkflow:
             assert node["parameters"].get("authentication") == "headerAuth", node["name"]
             assert "httpHeaderAuth" in node.get("credentials", {}), node["name"]
 
+    def test_airtable_nodes_are_portable(self, path):
+        workflow = json.loads(path.read_text(encoding="utf-8"))
+        for node in nodes(workflow, "n8n-nodes-base.airtable"):
+            assert node["parameters"]["base"]["value"] == AIRTABLE_BASE, f"{node['name']}: base must come from env"
+            assert not re.search(r"\b(app|tbl)[A-Za-z0-9]{14}\b", json.dumps(node)), f"{node['name']}: Airtable id"
+
     def test_http_requests_take_tokens_from_credentials(self, path):
         workflow = json.loads(path.read_text(encoding="utf-8"))
 
@@ -100,3 +106,19 @@ def test_clean_drops_everything_that_should_not_be_public():
         "settings": {},
         "tags": [{"name": "leadscout"}],
     }
+
+
+def test_airtable_from_list_becomes_env_base_and_table_name():
+    node = {
+        "name": "Save",
+        "type": "n8n-nodes-base.airtable",
+        "parameters": {
+            "base": {"__rl": True, "mode": "list", "value": "appFAKEFAKEFAKE01", "cachedResultUrl": "x"},
+            "table": {"__rl": True, "mode": "list", "value": "tblFAKEFAKEFAKE01", "cachedResultName": "Companies"},
+            "operation": "upsert",
+        },
+    }
+    params = portable_airtable(node)["parameters"]
+    assert params["base"] == {"__rl": True, "mode": "id", "value": AIRTABLE_BASE}
+    assert params["table"] == {"__rl": True, "mode": "id", "value": "Companies"}
+    assert params["operation"] == "upsert"

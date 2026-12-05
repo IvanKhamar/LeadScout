@@ -7,7 +7,7 @@ node when you build it; this page is the map.
 ## Before you start (once, ~10 min)
 
 1. Airtable base + token, then `tools/airtable_setup.py`: steps in [airtable-schema.md](airtable-schema.md).
-2. Gemini key: `powershell -File tools\set-secret.ps1 GEMINI_API_KEY`, and set `LLM_MODE=gemini` in `.env` (keep
+2. Gemini key: `powershell -ExecutionPolicy Bypass -File tools\set-secret.ps1 GEMINI_API_KEY`, and set `LLM_MODE=gemini` in `.env` (keep
    `mock` until the mock run works).
 3. Reload the secrets into n8n and import the error workflow:
    `docker compose stop n8n ; docker compose run --rm n8n-init ; docker compose up -d`
@@ -21,9 +21,10 @@ node when you build it; this page is the map.
 | 2 | **Group by company** | Code, Run Once for All Items | `3-2-group-by-company.js` |
 | 3 | **Known companies** | Airtable → Record → **Search**, base `{{ $env.AIRTABLE_BASE_ID }}` (By ID), table `Companies`. Options → Output Fields: `CompanyKey`, `Status`, `FitScore`, `ScoredAt`. Node settings: **Execute Once** on, **Always Output Data** on | Execute Once: one search, not one per company. Always Output Data: an empty table still lets the run continue |
 | 4 | **Decide what to score** | Code, Run Once for All Items | `3-3-decide-what-to-score.js` (the Status loop) |
-| 5 | **Save companies** | Airtable → **Create or Update**, table `Companies`, columns to match on: `CompanyKey`. Map manually: CompanyKey, Company, DouUrl, SignalScore, SignalCount, Roles, LastSeen, FinalScore. Options → Typecast on. Retry On Fail on | Never map `Status`: it belongs to the sales person |
-| 6 | **Signal rows** | Code, Run Once for All Items | `3-4-signal-rows.js` |
-| 7 | **Save signals** | Airtable → **Create or Update**, table `Signals`, match on `Link`, **Map Automatically**, Typecast on, Retry On Fail on | |
+| 5 | **Company rows** | Code, Run Once for Each Item | `3-3b-company-rows.js` (exactly the Airtable fields, never `Status`) |
+| 6 | **Save companies** | Airtable → **Create or Update**, table `Companies`, **Map Automatically**, match on `CompanyKey`, Typecast on, Retry On Fail on | Pick base and table From list (the match-column list loads); the export switches them to `$env` and the table name |
+| 7 | **Signal rows** | Code, Run Once for All Items | `3-4-signal-rows.js` |
+| 8 | **Save signals** | Airtable → **Create or Update**, table `Signals`, match on `Link`, **Map Automatically**, Typecast on, Retry On Fail on | |
 
 Check: run with the workflow; Airtable shows companies with a SignalScore and their vacancies linked. Set one company
 to `not a fit`, run again: it is gone from the run (the Status loop works).
