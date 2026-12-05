@@ -11,7 +11,7 @@ Goal: a solid MVP sent to Robomate **today**. Each phase ends with green CI; cod
 |---|---|---|---|---|---|
 | 0 | Bootstrap | Both `CLAUDE.md` files, `.gitignore`, `.gitattributes`, `.env.example`, README skeleton, `pyproject.toml` (uv, Python 3.13, ruff, pytest), `docker-compose.yml` (n8n pinned to LeadTriage's version, `127.0.0.1:5679`), `n8n/init/` (credentials from `.env`), `tools/export_workflows.py`, `tools/set-secret.ps1`, workflow-export test, CI (ruff + pytest + gitleaks), Dependabot, public repo `LeadScout` | create the n8n owner account at `localhost:5679` | 45 min | done |
 | 1 | Sources and ICP | `docs/sources.md` (exact DOU RSS URLs, robots.txt and terms, real sample items, slug format, company-page format, audience check), `docs/decisions.md` (sources: DOU yes, robota.ua yes/no, LinkedIn no), `docs/icp.md` from Robomate's public site | — (read and agree with the ICP) | 45 min | done |
-| 2 | Guided build 1 | User builds in the UI: Manual + Schedule triggers → `Settings` → RSS Read (one feed per item from Settings) → Normalise (companyKey) → fresh filter → keyword / agency filter. Claude exports, reviews, suggests fixes | builds the nodes | 1.5 h | — |
+| 2 | Guided build 1 | User builds in the UI: Manual + Schedule triggers → `Settings` → HTTP Request + XML (one feed per item from Settings; RSS Read cannot set a User-Agent) → Normalise (companyKey) → fresh filter → keyword / agency filter. Claude exports, reviews, suggests fixes | builds the nodes | 1.5 h | done |
 | 3 | Airtable + guided build 2 | `docs/airtable-schema.md`, `tools/airtable_setup.py` (3 tables as code); user: base, scoped token, views. Then build: group by companyKey → signal score → dedupe with Status → upsert Companies → upsert Signals | base, token (`set-secret.ps1`), views; builds the nodes | 2 h | — |
 | 4 | LLM + guided build 3 | Prompt (ICP + delimiters + JSON schema), Gemini via HTTP Request, call cap, validation Code node (invalid → NeedsReview), final score; golden set (user scores 10–15 companies) + `tools/golden_check.py` | Gemini key (`set-secret.ps1`); scores the golden set; builds the nodes | 2 h | — |
 | 5 | Errors | Error workflow → `Errors` table (Claude builds, user walks through and changes one thing), Retry On Fail on HTTP / Airtable nodes | changes one thing in it | 30 min | — |
@@ -48,3 +48,5 @@ page with the leads.
 - 2026-12-04, phase 0: repo, compose, init, CI; gitleaks false positive and the SQLite lock fixed in PR #1.
 - 2026-12-04, phase 1: DOU RSS, 7 categories, 7-day window; company-page enrichment dropped and robota.ua skipped
   (DOU terms and bot protection: `decisions.md` D2, D3); ICP from Robomate's cases (`icp.md`).
+- 2026-12-05, phase 2: user built triggers → Settings → feeds (HTTP Request + XML) → Normalise → Fresh only → Mark
+  exclusions → Not excluded. First run 175 → 116 → 99; exclusion lists tuned (agencies, military units vs milTech: D7).
