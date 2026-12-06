@@ -15,7 +15,7 @@ Goal: a solid MVP sent to Robomate **today**. Each phase ends with green CI; cod
 | 3 | Airtable + guided build 2 | `docs/airtable-schema.md`, `tools/airtable_setup.py` (3 tables as code); user: base, scoped token, views. Then build: group by companyKey → signal score → dedupe with Status → upsert Companies → upsert Signals | base, token (`set-secret.ps1`), views; builds the nodes | 2 h | done |
 | 4 | LLM + guided build 3 | Prompt (ICP + delimiters + JSON schema), Gemini via HTTP Request, call cap, validation Code node (invalid → NeedsReview), final score; golden set (user scores 10–15 companies) + `tools/golden_check.py` | Gemini key (`set-secret.ps1`); scores the golden set; builds the nodes | 2 h | done |
 | 5 | Errors | Error workflow → `Errors` table (Claude builds, user walks through and changes one thing), Retry On Fail on HTTP / Airtable nodes | changes one thing in it | 30 min | done |
-| 6 | Ship | Export, README (story, Mermaid diagram, decisions, ethics and limits, run steps, who built what, golden-set result, "in production I would add"), screenshots, `docs/loom-script.md` (Ukrainian bullets, 4–5 min), tag `v1.0` | screenshots; records the Loom; sends it | 1 h | prepared |
+| 6 | Ship | Export, README (story, Mermaid diagram, decisions, ethics and limits, run steps, who built what, golden-set result, "in production I would add"), screenshots, `docs/loom-script.md` (Ukrainian bullets, 4–5 min), tag `v1.0` | screenshots; records the Loom; sends it | 1 h | done |
 
 After the MVP is sent (only if asked): Telegram digest, Source B, scoring by signal frequency over time, a small web
 page with the leads.
@@ -63,3 +63,6 @@ page with the leads.
 - 2026-12-06, phase 5: LeadScout main uses the `LeadScout errors` workflow; the user added the run mode (`manual`,
   `trigger`, `webhook`) to each error message; tested with the Error Trigger's sample data → a row in `Errors`.
   LeadScout main is published: it runs daily at 09:00.
+- 2026-12-06, phase 6: Airtable view *Today's leads* (Status none of contacted / not a fit, FinalScore ≥ 50; 7 leads
+  after re-scoring with prompt v2), screenshots in the README, tag `v1.0`. Left for the user: the Loom
+  (`docs/loom-script.md`).
