@@ -4,6 +4,7 @@
   "active": true,
   "nodes": [
     {
+      "parameters": {},
       "id": "5c0e1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a01",
       "name": "On workflow error",
       "type": "n8n-nodes-base.errorTrigger",
@@ -11,31 +12,22 @@
       "position": [
         0,
         0
-      ],
-      "parameters": {}
+      ]
     },
     {
+      "parameters": {
+        "jsCode": "// What a person needs to find the failure in n8n's Executions list. No payload and no secrets: only names,\n// the error message (e-mail addresses masked, cut to 500 characters), the execution id and the time.\nconst e = $json;\nconst message = String(e.execution?.error?.message ?? 'unknown error')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[e-mail]')\n  .slice(0, 500);\n\nreturn [{\n  json: {\n    Workflow: e.workflow?.name ?? 'unknown',\n    Node: e.execution?.lastNodeExecuted ?? e.execution?.error?.node?.name ?? '',\n        Message: `[${e.execution?.mode ?? 'unknown'}] ${message}`,\n    ExecutionId: String(e.execution?.id ?? ''),\n    OccurredAt: new Date().toISOString(),\n  },\n}];\n"
+      },
       "id": "5c0e1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a02",
       "name": "Error record",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
+        224,
         0
-      ],
-      "parameters": {
-        "jsCode": "// What a person needs to find the failure in n8n's Executions list. No payload and no secrets: only names,\n// the error message (e-mail addresses masked, cut to 500 characters), the execution id and the time.\nconst e = $json;\nconst message = String(e.execution?.error?.message ?? 'unknown error')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[e-mail]')\n  .slice(0, 500);\n\nreturn [{\n  json: {\n    Workflow: e.workflow?.name ?? 'unknown',\n    Node: e.execution?.lastNodeExecuted ?? e.execution?.error?.node?.name ?? '',\n    Message: message,\n    ExecutionId: String(e.execution?.id ?? ''),\n    OccurredAt: new Date().toISOString(),\n  },\n}];\n"
-      }
+      ]
     },
     {
-      "id": "5c0e1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a03",
-      "name": "Airtable set up?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        440,
-        0
-      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -59,20 +51,17 @@
           "combinator": "and"
         },
         "options": {}
-      }
+      },
+      "id": "5c0e1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a03",
+      "name": "Airtable set up?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ]
     },
     {
-      "id": "5c0e1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a04",
-      "name": "Save to Errors",
-      "type": "n8n-nodes-base.airtable",
-      "typeVersion": 2.1,
-      "position": [
-        660,
-        0
-      ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
       "parameters": {
         "operation": "create",
         "base": {
@@ -95,6 +84,17 @@
           "typecast": true
         }
       },
+      "id": "5c0e1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a04",
+      "name": "Save to Errors",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "airtableTokenApi": {
           "id": "lsAirtable000001",
@@ -140,6 +140,7 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   }
 }
