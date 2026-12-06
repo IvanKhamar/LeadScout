@@ -99,7 +99,7 @@ def main() -> None:
     result = table(rows, golden["tolerance"], model)
     print("\n" + result)
     if args.write:
-        RESULT.write_text("# Golden-set result\n\n" + result + "\n", encoding="utf-8")
+        RESULT.write_text("# Golden-set result\n\n" + result + "\n", encoding="utf-8", newline="\n")
         print(f"\nsaved {RESULT.relative_to(ROOT)}")
 
     s = summarize(rows, golden["tolerance"])
