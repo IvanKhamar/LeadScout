@@ -44,10 +44,28 @@ flowchart LR
 6. **Fit score (LLM, 0–100).** A sub-workflow sends the company, its vacancy titles and the "About the company"
    text to Gemini with Robomate's ICP and cases. JSON schema output; vacancy text inside delimiters as untrusted data;
    every answer validated (invalid → `NeedsReview`, never a guessed score); a cap on LLM calls per run.
-7. **Final score.** `0.4 × signal + 0.6 × fit` (weights in Settings). Airtable view *Today's leads*: score ≥ 70.
+7. **Final score.** `0.4 × signal + 0.6 × fit` (weights in Settings). Airtable view *Today's leads*: score ≥ 50,
+   Status not `contacted` or `not a fit`.
 
 Every tunable value (feeds, keywords, weights, window, threshold, call cap) lives in the first **Settings** node, so a
 change is one field.
+
+## What it looks like
+
+The sales person's list (Airtable view *Today's leads*, 2026-12-06):
+
+![Today's leads in Airtable](docs/screenshots/airtable-leads.png)
+
+One lead: the vacancies behind it, the process to automate, the first sentence for outreach and why it scored so:
+
+![One company record](docs/screenshots/airtable-record.png)
+
+The main workflow after a run (item counts on the arrows: 175 vacancies → 118 fresh → 98 kept → 81 companies → 20
+sent to the LLM) and the "Qualify company" sub-workflow:
+
+![LeadScout main in n8n](docs/screenshots/main-workflow.png)
+
+![Qualify company sub-workflow](docs/screenshots/qualify-company.png)
 
 ## Quality check: the golden set
 

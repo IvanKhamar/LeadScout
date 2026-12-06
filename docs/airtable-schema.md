@@ -72,7 +72,7 @@ companies:
 
 ## Views (make in the UI)
 
-- **Companies → Today's leads:** filter `Status` is empty or `to contact`, `FinalScore` ≥ 70; sort `FinalScore`
+- **Companies → Today's leads:** filter `Status` is none of `contacted`, `not a fit` (empty counts as new), `FinalScore` ≥ 50; sort `FinalScore`
   descending. This is the sales person's list.
 - **Companies → Needs review:** filter `NeedsReview` is checked.
 - **Companies → Not a fit:** filter `Status` = `not a fit` (shows what the feedback loop skips).
