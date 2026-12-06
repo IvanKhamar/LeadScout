@@ -23,7 +23,9 @@ let fitScore = null;
 if (answer) {
   if (Number.isInteger(answer.fitScore) && answer.fitScore >= 0 && answer.fitScore <= 100) fitScore = answer.fitScore;
   else issues.push('fitScore missing or not 0-100');
-  for (const field of ['process', 'angle', 'reasoning']) if (!str(answer[field], 600)) issues.push(field + ' missing');
+  // A company that is not a client (fitScore under 30) may have no outreach angle.
+  const required = fitScore !== null && fitScore < 30 ? ['process', 'reasoning'] : ['process', 'angle', 'reasoning'];
+  for (const field of required) if (!str(answer[field], 600)) issues.push(field + ' missing');
 }
 
 const usage = $json.usageMetadata ?? {};

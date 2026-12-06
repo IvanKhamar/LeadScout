@@ -301,7 +301,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Node \"Decide what to score\" — Code, Run Once for All Items (after the Airtable node \"Known companies\").\n// The Status feedback loop: what the sales person set in Airtable decides what happens to each company.\n//   \"not a fit\"  -> dropped, never saved or scored again\n//   \"contacted\"  -> new vacancies are saved, but no LLM call\n//   scored less than rescoreAfterDays ago -> no LLM call; FinalScore uses the stored FitScore\nconst s = $('Settings').first().json;\nconst known = new Map(\n  $('Known companies').all()\n    .filter((i) => i.json.CompanyKey) // an empty table gives one empty item (\"Always Output Data\")\n    .map((i) => [i.json.CompanyKey, i.json]),\n);\nconst dayMs = 86400000;\nconst out = [];\nfor (const { json: c } of $('Group by company').all()) {\n  const k = known.get(c.companyKey) ?? {};\n  if (k.Status === 'not a fit') continue;\n  const recentlyScored = Boolean(k.ScoredAt) && Date.now() - new Date(k.ScoredAt).getTime() < s.rescoreAfterDays * dayMs;\n  const fitScore = typeof k.FitScore === 'number' ? k.FitScore : null;\n  out.push({\n    json: {\n      ...c,\n      status: k.Status ?? '',\n      needsScoring: k.Status !== 'contacted' && !recentlyScored,\n      fitScore,\n      finalScore: fitScore === null ? null : Math.round(s.weights.signal * c.signalScore + s.weights.fit * fitScore),\n    },\n  });\n}\nreturn out;\n"
+        "jsCode": "// Node \"Decide what to score\" — Code, Run Once for All Items (after the Airtable node \"Known companies\").\n// The Status feedback loop: what the sales person set in Airtable decides what happens to each company.\n//   \"not a fit\"  -> dropped, never saved or scored again\n//   \"contacted\"  -> new vacancies are saved, but no LLM call\n//   scored less than rescoreAfterDays ago -> no LLM call; FinalScore uses the stored FitScore\nconst s = $('Settings').first().json;\n// Airtable node 2.2+ returns { id, createdTime, fields: {...} }; older versions return the fields flat.\nconst known = new Map(\n  $('Known companies').all()\n    .map((i) => i.json.fields ?? i.json)\n    .filter((f) => f.CompanyKey) // an empty table gives one empty item (\"Always Output Data\")\n    .map((f) => [f.CompanyKey, f]),\n);\nconst dayMs = 86400000;\nconst out = [];\nfor (const { json: c } of $('Group by company').all()) {\n  const k = known.get(c.companyKey) ?? {};\n  if (k.Status === 'not a fit') continue;\n  const recentlyScored = Boolean(k.ScoredAt) && Date.now() - new Date(k.ScoredAt).getTime() < s.rescoreAfterDays * dayMs;\n  const fitScore = typeof k.FitScore === 'number' ? k.FitScore : null;\n  out.push({\n    json: {\n      ...c,\n      status: k.Status ?? '',\n      needsScoring: k.Status !== 'contacted' && !recentlyScored,\n      fitScore,\n      finalScore: fitScore === null ? null : Math.round(s.weights.signal * c.signalScore + s.weights.fit * fitScore),\n    },\n  });\n}\nreturn out;\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -794,6 +794,362 @@
           "name": "LeadScout Airtable token"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node \"Companies to score\" — Code, Run Once for All Items (after \"Save signals\").\n// The LLM call cap: only companies that need scoring, highest signal score first, at most maxLlmCalls.\nconst s = $('Settings').first().json;\nreturn $('Decide what to score').all()\n  .filter((i) => i.json.needsScoring)\n  .sort((a, b) => b.json.signalScore - a.json.signalScore)\n  .slice(0, s.maxLlmCalls)\n  .map((i) => ({\n    json: {\n      companyKey: i.json.companyKey,\n      company: i.json.company,\n      signalCount: i.json.signalCount,\n      signalScore: i.json.signalScore,\n      roles: i.json.roles,\n      context: i.json.context,\n    },\n  }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        464
+      ],
+      "id": "de2e57b8-be27-4dfc-90df-3259b54283ea",
+      "name": "Companies to score"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "8dayVSRNUayRoUOo",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/8dayVSRNUayRoUOo",
+          "cachedResultName": "Qualify company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        208,
+        464
+      ],
+      "id": "4365ad8d-96c5-4bde-8d7b-f5e83e897b8e",
+      "name": "Qualify company"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Node \"Final score\" — Code, Run Once for Each Item (main workflow, after \"Qualify company\").\n// FinalScore = wSignal × SignalScore + wFit × FitScore (weights in Settings). An answer that failed validation\n// keeps FinalScore empty and ScoredAt empty, so the next run tries that company again.\nconst s = $('Settings').first().json;\nconst ok = $json.fitScore !== null && !$json.needsReview;\nreturn {\n  json: {\n    CompanyKey: $json.companyKey,\n    FitScore: $json.fitScore,\n    FinalScore: ok ? Math.round(s.weights.signal * $json.signalScore + s.weights.fit * $json.fitScore) : null,\n    Industry: $json.industry,\n    Size: $json.size,\n    Process: $json.process,\n    Angle: $json.angle,\n    Reasoning: $json.reasoning,\n    NeedsReview: $json.needsReview,\n    Issues: $json.issues,\n    ScoredAt: ok ? new Date().toISOString() : null,\n    Model: $json.model,\n  },\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        464
+      ],
+      "id": "4a11f968-7493-4fdd-8f8e-a28f6a812dd2",
+      "name": "Final score"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.AIRTABLE_BASE_ID }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Companies"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "NeedsReview": false
+          },
+          "matchingColumns": [
+            "CompanyKey"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "CompanyKey",
+              "displayName": "CompanyKey",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "DouUrl",
+              "displayName": "DouUrl",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "to contact",
+                  "value": "to contact"
+                },
+                {
+                  "name": "contacted",
+                  "value": "contacted"
+                },
+                {
+                  "name": "not a fit",
+                  "value": "not a fit"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "FinalScore",
+              "displayName": "FinalScore",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "SignalScore",
+              "displayName": "SignalScore",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "FitScore",
+              "displayName": "FitScore",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "SignalCount",
+              "displayName": "SignalCount",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Roles",
+              "displayName": "Roles",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Process",
+              "displayName": "Process",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Angle",
+              "displayName": "Angle",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Reasoning",
+              "displayName": "Reasoning",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "NeedsReview",
+              "displayName": "NeedsReview",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Issues",
+              "displayName": "Issues",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "LastSeen",
+              "displayName": "LastSeen",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ScoredAt",
+              "displayName": "ScoredAt",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Model",
+              "displayName": "Model",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Signals",
+              "displayName": "Signals",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        464
+      ],
+      "id": "7ae44907-b89f-4c77-98de-02dde32bda0b",
+      "name": "Save scores",
+      "retryOnFail": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "lsAirtable000001",
+          "name": "LeadScout Airtable token"
+        }
+      }
     }
   ],
   "connections": {
@@ -989,6 +1345,50 @@
         [
           {
             "node": "Save signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save signals": {
+      "main": [
+        [
+          {
+            "node": "Companies to score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Companies to score": {
+      "main": [
+        [
+          {
+            "node": "Qualify company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualify company": {
+      "main": [
+        [
+          {
+            "node": "Final score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final score": {
+      "main": [
+        [
+          {
+            "node": "Save scores",
             "type": "main",
             "index": 0
           }

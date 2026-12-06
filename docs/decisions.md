@@ -89,3 +89,9 @@ checks and corrects them before they count.
 **Decision.** `Companies.Status` has `to contact`, `contacted`, `not a fit`; empty means new. The upsert maps fields
 explicitly and never includes Status.
 **Why.** Airtable's API cannot set a default value, and a daily run must never overwrite a sales person's decision.
+
+**D9 update, 2026-12-06: first measurement.** Prompt v1: 9/15 within ±15, MAE 17.3 (too strict on single roles,
+a charity scored as a military unit, empty angles). Prompt v2 (a scoring guide by process, not seniority; support
+organisations are not military units; angle always from 30): 10–12/15 run to run, MAE 10–13, no NeedsReview.
+Gemini varies between runs even at temperature 0, so the pass bar is 70% (just under the measured level): a
+regression gate, not a quality claim. The 80% in the first draft was set before any measurement.

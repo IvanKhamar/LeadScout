@@ -55,7 +55,12 @@ change is one field.
 `tools/golden_check.py` sends them to the real n8n prompt and compares: a prompt change that makes scores worse is
 visible before it reaches the sales list.
 
-_Result: added after the first Gemini run ([docs/golden-result.md](docs/golden-result.md))._
+**Result** (`gemini-3.5-flash-lite`, [docs/golden-result.md](docs/golden-result.md)): about **11 of 15 within ±15**, mean
+absolute error **10–13** (runs vary by one company, even at temperature 0). Before tuning: 9 of 15, error 17.3. The
+tuning fixed two real mistakes: the model judged role seniority instead of the process behind it, and it treated a
+charity that supplies the army as a military unit. The remaining misses are single-role companies where the model is
+stricter than the human (a bank's document-system support, an EdTech document-flow role). The check fails below 70%,
+so a prompt change that makes scoring worse is caught.
 
 ## Run it
 

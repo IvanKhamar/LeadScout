@@ -79,6 +79,21 @@ test('decide what to score: the Status loop', () => {
   assert.equal(by.stale.needsScoring, true);
 });
 
+test('decide what to score: Airtable 2.2+ records with a fields object', () => {
+  const known = [{ json: { id: 'recFAKE000000001', fields: { CompanyKey: 'nofit', Status: 'not a fit' } } }];
+  const out = run('3-3-decide-what-to-score.js', {
+    nodes: { 'Known companies': known, 'Group by company': [{ json: { companyKey: 'nofit', signalScore: 50 } }] },
+  });
+  assert.equal(out.length, 0);
+});
+
+test('validate: a non-client may have no angle', () => {
+  const answer = gemini(JSON.stringify({ ...good, fitScore: 5, angle: '' }));
+  assert.equal(run('4-3-validate.js', { json: answer, nodes: prompt }).json.needsReview, false);
+  const fit = gemini(JSON.stringify({ ...good, fitScore: 60, angle: '' }));
+  assert.equal(run('4-3-validate.js', { json: fit, nodes: prompt }).json.needsReview, true);
+});
+
 test('decide what to score: an empty Companies table works', () => {
   const out = run('3-3-decide-what-to-score.js', {
     nodes: { 'Known companies': [{ json: {} }], 'Group by company': [{ json: { companyKey: 'a', signalScore: 10 } }] },
