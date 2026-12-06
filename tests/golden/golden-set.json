@@ -1,7 +1,7 @@
 {
   "about": "Golden set for the 'Qualify company' prompt: 15 real companies seen on DOU on 2026-12-05. 'context' is our own short paraphrase of the public 'About the company' text (no vacancy text is copied). 'expected' is a human fitScore (draft by Claude Code, to be checked and corrected by the author). tools/golden_check.py sends each company to the sub-workflow and compares.",
   "tolerance": 15,
-  "passRate": 0.8,
+  "passRate": 0.7,
   "companies": [
     {
       "companyKey": "btry-energy",

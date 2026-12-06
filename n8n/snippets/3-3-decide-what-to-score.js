@@ -4,10 +4,12 @@
 //   "contacted"  -> new vacancies are saved, but no LLM call
 //   scored less than rescoreAfterDays ago -> no LLM call; FinalScore uses the stored FitScore
 const s = $('Settings').first().json;
+// Airtable node 2.2+ returns { id, createdTime, fields: {...} }; older versions return the fields flat.
 const known = new Map(
   $('Known companies').all()
-    .filter((i) => i.json.CompanyKey) // an empty table gives one empty item ("Always Output Data")
-    .map((i) => [i.json.CompanyKey, i.json]),
+    .map((i) => i.json.fields ?? i.json)
+    .filter((f) => f.CompanyKey) // an empty table gives one empty item ("Always Output Data")
+    .map((f) => [f.CompanyKey, f]),
 );
 const dayMs = 86400000;
 const out = [];

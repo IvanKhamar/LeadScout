@@ -71,6 +71,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--write", action="store_true", help=f"save the table to {RESULT.relative_to(ROOT)}")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # company names in Cyrillic on a Windows console
 
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     token = read_env(ROOT / ".env").get("GOLDEN_WEBHOOK_TOKEN", "")
@@ -98,7 +99,7 @@ def main() -> None:
     result = table(rows, golden["tolerance"], model)
     print("\n" + result)
     if args.write:
-        RESULT.write_text("# Golden-set result\n\n" + result + "\n", encoding="utf-8")
+        RESULT.write_text("# Golden-set result\n\n" + result + "\n", encoding="utf-8", newline="\n")
         print(f"\nsaved {RESULT.relative_to(ROOT)}")
 
     s = summarize(rows, golden["tolerance"])
